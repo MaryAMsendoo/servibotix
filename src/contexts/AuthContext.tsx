@@ -8,17 +8,16 @@ import React, {
   useCallback,
 } from "react";
 import { User } from "../lib/types";
-import {
-  getAccessToken,
-  getRefreshToken,
-  setTokens,
-  clearTokens,
-  registerUnauthenticatedHandler,
-} from "../lib/api/client";
+import { registerUnauthenticatedHandler } from "../lib/api/client";
 import { loginUser, logoutUser } from "../lib/api/auth";
 import { getMe } from "../lib/api/users";
-import { isTokenExpired } from "../lib/utils";
-import { API_BASE_URL } from "../lib/constants";
+
+const AUTH_PATHS = ["/login", "/signup", "/verify", "/forgot-password", "/reset-password"];
+
+function isOnAuthPage() {
+  if (typeof window === "undefined") return false;
+  return AUTH_PATHS.some((p) => window.location.pathname === p || window.location.pathname.startsWith(p + "/"));
+}
 
 interface AuthContextValue {
   user: User | null;
@@ -37,75 +36,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     try {
-      await logoutUser();
+      await logoutUser(); // clears HttpOnly cookies via /api/auth/logout
     } catch {
       // ignore errors on logout
     } finally {
-      clearTokens();
       setUser(null);
     }
   }, []);
 
-  // Register the unauthenticated handler so the API client can trigger logout
+  // Register the unauthenticated handler so the API client can trigger logout.
+  // Never redirect if we're already on an auth page — that would cause an
+  // infinite loop when the initial hydration finds no valid session.
   useEffect(() => {
     registerUnauthenticatedHandler(() => {
-      clearTokens();
       setUser(null);
-      if (typeof window !== "undefined") {
+      if (!isOnAuthPage()) {
         window.location.href = "/login";
       }
     });
   }, []);
 
-  // Hydrate auth state on mount
+  // Hydrate auth state on mount using a plain fetch so we never trigger the
+  // apiFetch 401 → refresh → onUnauthenticated chain during startup.
+  // If there's no valid cookie we just stay logged out quietly.
   useEffect(() => {
     async function hydrate() {
-      const accessToken = getAccessToken();
-      const refreshToken = getRefreshToken();
-
-      if (!accessToken && !refreshToken) {
-        setIsLoading(false);
-        return;
-      }
-
-      // If access token is expired, try to refresh first
-      if (accessToken && isTokenExpired(accessToken) && refreshToken) {
-        try {
-          const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ refresh_token: refreshToken }),
-            cache: "no-store",
-          });
-          if (res.ok) {
-            const json = await res.json();
-            const newToken = json.data?.token ?? json.token;
-            const newRefresh = json.data?.refresh_token ?? json.refresh_token;
-            if (newToken && newRefresh) {
-              setTokens(newToken, newRefresh);
-            } else {
-              clearTokens();
-              setIsLoading(false);
-              return;
-            }
-          } else {
-            clearTokens();
-            setIsLoading(false);
-            return;
-          }
-        } catch {
-          clearTokens();
-          setIsLoading(false);
-          return;
-        }
-      }
-
-      // Fetch user profile
       try {
-        const profile = await getMe();
-        setUser(profile);
+        const res = await fetch("/api/proxy/users/me", {
+          credentials: "include",
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const json = await res.json();
+          setUser((json.data ?? json) as User);
+        }
+        // non-2xx → not authenticated, stay logged out, no redirect
       } catch {
-        clearTokens();
+        // network error — stay logged out
       } finally {
         setIsLoading(false);
       }
@@ -115,13 +82,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const res = await loginUser(email, password);
-    const token = (res as unknown as Record<string, string>).token ?? res.token;
-    const refresh = (res as unknown as Record<string, string>).refresh_token ?? res.refresh_token;
-    if (token && refresh) {
-      setTokens(token, refresh);
-    }
-    const profile = await getMe();
+    await loginUser(email, password); // sets HttpOnly cookies via /api/auth/login
+    const profile = await getMe();   // fetch user profile through proxy
     setUser(profile);
   }, []);
 

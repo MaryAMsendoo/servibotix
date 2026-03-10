@@ -127,9 +127,9 @@ export default function CustomersPage() {
                 </tr>
               </thead>
               <tbody>
-                {filtered.map((c) => (
+                {filtered.map((c, i) => (
                   <tr
-                    key={c.wa_id}
+                    key={c.wa_id || i}
                     className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors cursor-pointer"
                     onClick={() => setSelected(c)}
                   >

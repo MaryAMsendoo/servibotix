@@ -1,9 +1,3 @@
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL || "/api/v1";
-
-export const TOKEN_KEY = "serv_access_token";
-export const REFRESH_TOKEN_KEY = "serv_refresh_token";
-
 export const ROUTES = {
   login: "/login",
   signup: "/signup",
@@ -14,7 +8,6 @@ export const ROUTES = {
   products: "/products",
   orders: "/orders",
   customers: "/customers",
-  bot: "/bot",
   whatsapp: "/whatsapp",
   whatsappCallback: "/whatsapp/callback",
   analytics: "/analytics",
@@ -42,4 +35,5 @@ export const ORDER_STATUS_COLORS: Record<string, string> = {
   cancelled: "default",
   refunded: "default",
   failed: "danger",
+  
 };
