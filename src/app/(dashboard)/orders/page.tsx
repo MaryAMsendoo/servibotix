@@ -1,7 +1,17 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { ShoppingCart, ChevronDown, RefreshCw } from "lucide-react";
+import {
+  ShoppingCart,
+  ChevronDown,
+  RefreshCw,
+  Truck,
+  CheckCircle2,
+  RotateCcw,
+  XCircle,
+  Package,
+  Clock,
+} from "lucide-react";
 import { Order, OrderStatus } from "../../../lib/types";
 import {
   getOrders,
@@ -12,11 +22,8 @@ import {
 } from "../../../lib/api/orders";
 import { useNotification } from "../../../contexts/NotificationContext";
 import { Button } from "../../../components/ui/Button";
-import { Input } from "../../../components/ui/Input";
 import { Textarea } from "../../../components/ui/Textarea";
-import { Card } from "../../../components/ui/Card";
 import { Modal, ModalBody, ModalFooter } from "../../../components/ui/Modal";
-import { EmptyState } from "../../../components/ui/EmptyState";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { Pagination } from "../../../components/ui/Pagination";
 import { OrderStatusBadge } from "../../../components/orders/OrderStatusBadge";
@@ -33,6 +40,15 @@ const STATUS_TABS: { value: OrderStatus | "all"; label: string }[] = [
 ];
 
 const LIMIT = 20;
+
+const AVATAR_COLORS = [
+  "bg-brand-100 text-brand-700",
+  "bg-violet-100 text-violet-700",
+  "bg-blue-100 text-blue-700",
+  "bg-amber-100 text-amber-700",
+  "bg-rose-100 text-rose-700",
+  "bg-emerald-100 text-emerald-700",
+];
 
 export default function OrdersPage() {
   const { success, error: toastError } = useNotification();
@@ -121,28 +137,86 @@ export default function OrdersPage() {
 
   const totalPages = Math.ceil(total / LIMIT);
 
+  // Derive hero stats from currently loaded orders slice
+  const pendingCount = orders.filter((o) =>
+    ["pending_payment", "paid", "in_transit"].includes(o.status)
+  ).length;
+  const deliveredCount = orders.filter((o) => o.status === "delivered").length;
+
   return (
-    <div className="max-w-6xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Orders</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{total} order{total !== 1 ? "s" : ""} total</p>
+    <div className="max-w-[1400px] mx-auto space-y-5 animate-fade-up">
+
+      {/* ── Hero Banner ─────────────────────────────────────────── */}
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand-700 p-6 lg:p-8 text-white">
+        {/* Dot grid */}
+        <div
+          className="absolute inset-0 opacity-[0.07] pointer-events-none"
+          style={{
+            backgroundImage: "radial-gradient(circle, rgba(255,255,255,0.9) 1px, transparent 1px)",
+            backgroundSize: "22px 22px",
+          }}
+        />
+        {/* Glow blobs */}
+        <div className="absolute -right-12 -top-12 w-56 h-56 rounded-full bg-brand-500/20 blur-3xl pointer-events-none" />
+        <div className="absolute right-24 bottom-0 w-36 h-36 rounded-full bg-white/5 blur-2xl pointer-events-none" />
+
+        <div className="relative flex items-start justify-between gap-4 flex-wrap">
+          {/* Left: icon + title + subtitle */}
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center backdrop-blur-sm flex-shrink-0">
+              <ShoppingCart size={20} className="text-white" />
+            </div>
+            <div>
+              <h1 className="text-xl lg:text-2xl font-bold text-white tracking-tight">Orders</h1>
+              <p className="text-brand-200/70 text-sm mt-0.5">Manage and track customer orders</p>
+            </div>
+          </div>
+          {/* Right: total count badge + refresh */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex items-center gap-2 bg-white/10 border border-white/20 rounded-xl px-3.5 py-2 backdrop-blur-sm">
+              <span className="text-brand-200 text-[11px] font-semibold uppercase tracking-wider">Total</span>
+              <span className="text-white text-lg font-bold tabular-nums">{total}</span>
+            </div>
+            <button
+              onClick={fetchOrders}
+              className="w-9 h-9 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center hover:bg-white/20 transition-colors backdrop-blur-sm"
+              title="Refresh"
+            >
+              <RefreshCw size={14} className="text-white" />
+            </button>
+          </div>
         </div>
-        <Button variant="outline" size="sm" icon={<RefreshCw size={14} />} onClick={fetchOrders}>
-          Refresh
-        </Button>
+
+        {/* Inline stat chips */}
+        <div className="relative mt-5 grid grid-cols-3 gap-3">
+          {[
+            { label: "Total Orders", value: total, icon: <ShoppingCart size={13} /> },
+            { label: "Pending", value: pendingCount, icon: <Clock size={13} /> },
+            { label: "Delivered", value: deliveredCount, icon: <CheckCircle2 size={13} /> },
+          ].map((item) => (
+            <div
+              key={item.label}
+              className="bg-white/[0.08] border border-white/[0.12] rounded-xl p-3 lg:p-4 backdrop-blur-sm hover:bg-white/[0.13] transition-colors"
+            >
+              <div className="flex items-center gap-1.5 text-brand-200/80 mb-1.5">
+                {item.icon}
+                <p className="text-[11px] font-medium">{item.label}</p>
+              </div>
+              <p className="text-base lg:text-xl font-bold text-white tabular-nums leading-none">{item.value}</p>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* Status tabs */}
-      <div className="flex gap-1 overflow-x-auto pb-1 mb-4 border-b border-gray-200">
+      {/* ── Status Filter Tabs ───────────────────────────────────── */}
+      <div className="flex gap-1.5 p-1 bg-gray-100 rounded-2xl overflow-x-auto mb-5">
         {STATUS_TABS.map((tab) => (
           <button
             key={tab.value}
             onClick={() => handleTabChange(tab.value)}
-            className={`px-3 py-2 text-sm font-medium whitespace-nowrap rounded-t-lg transition-colors ${
+            className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap ${
               statusFilter === tab.value
-                ? "text-brand-800 border-b-2 border-brand-700 -mb-px"
+                ? "bg-white shadow-sm text-brand-800 font-semibold"
                 : "text-gray-500 hover:text-gray-700"
             }`}
           >
@@ -151,33 +225,53 @@ export default function OrdersPage() {
         ))}
       </div>
 
+      {/* ── Content ─────────────────────────────────────────────── */}
       {loading ? (
         <PageSpinner />
       ) : orders.length === 0 ? (
-        <EmptyState
-          icon={<ShoppingCart size={32} />}
-          title="No orders found"
-          description="Orders will appear here when customers complete purchases."
-        />
+        <div className="flex flex-col items-center justify-center py-20 animate-fade-in">
+          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-100 to-brand-200/60 flex items-center justify-center mb-4 shadow-sm">
+            <Package size={28} className="text-brand-600" />
+          </div>
+          <p className="text-base font-semibold text-gray-700 mb-1">No orders found</p>
+          <p className="text-sm text-gray-400 text-center max-w-xs">
+            Orders will appear here when customers complete purchases.
+          </p>
+        </div>
       ) : (
-        <Card padding="none" className="overflow-hidden">
+        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 bg-gray-50">
-                  <th className="text-left px-4 py-3 font-medium text-gray-500">Customer</th>
-                  <th className="text-left px-4 py-3 font-medium text-gray-500">Product</th>
-                  <th className="text-right px-4 py-3 font-medium text-gray-500">Amount</th>
-                  <th className="text-left px-4 py-3 font-medium text-gray-500">Status</th>
-                  <th className="text-left px-4 py-3 font-medium text-gray-500">Date</th>
-                  <th className="text-left px-4 py-3 font-medium text-gray-500">Actions</th>
+                <tr className="bg-gray-50/70">
+                  <th className="text-left px-5 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-4 h-4 rounded bg-brand-50 flex items-center justify-center">
+                        <ShoppingCart size={9} className="text-brand-600" />
+                      </div>
+                      Customer
+                    </div>
+                  </th>
+                  <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-4 h-4 rounded bg-blue-50 flex items-center justify-center">
+                        <Package size={9} className="text-blue-600" />
+                      </div>
+                      Product
+                    </div>
+                  </th>
+                  <th className="text-right px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Amount</th>
+                  <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Status</th>
+                  <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Date</th>
+                  <th className="text-left px-4 py-3 text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Actions</th>
                 </tr>
               </thead>
-              <tbody>
-                {orders.map((order) => (
+              <tbody className="divide-y divide-gray-50">
+                {orders.map((order, idx) => (
                   <OrderRow
                     key={order._id}
                     order={order}
+                    idx={idx}
                     onDispatch={() => handleAction(order, "dispatch")}
                     onDeliver={() => handleAction(order, "deliver")}
                     onRefund={() => { setActionOrder(order); setActionType("refund"); setActionNote(""); }}
@@ -188,7 +282,7 @@ export default function OrdersPage() {
               </tbody>
             </table>
           </div>
-        </Card>
+        </div>
       )}
 
       {totalPages > 1 && (
@@ -197,7 +291,7 @@ export default function OrdersPage() {
         </div>
       )}
 
-      {/* Action modal (cancel / refund) */}
+      {/* ── Action modal (cancel / refund) ───────────────────────── */}
       <Modal
         open={!!actionOrder && !!actionType}
         onClose={() => { setActionOrder(null); setActionType(null); }}
@@ -236,6 +330,7 @@ export default function OrdersPage() {
 
 function OrderRow({
   order,
+  idx,
   onDispatch,
   onDeliver,
   onRefund,
@@ -243,6 +338,7 @@ function OrderRow({
   loading,
 }: {
   order: Order;
+  idx: number;
   onDispatch: () => void;
   onDeliver: () => void;
   onRefund: () => void;
@@ -256,55 +352,90 @@ function OrderRow({
   const canRefund = ["paid", "in_transit", "delivered"].includes(order.status);
   const canCancel = !["delivered", "refunded", "cancelled", "failed"].includes(order.status);
 
-  if (!canDispatch && !canDeliver && !canRefund && !canCancel) {
-    return (
-      <tr className="border-b border-gray-50 last:border-0">
-        <td className="px-4 py-3 font-medium text-gray-900">{order.customer_name || order.customer_wa_id}</td>
-        <td className="px-4 py-3 text-gray-600">{order.items?.[0]?.name ?? "—"}</td>
-        <td className="px-4 py-3 text-right font-semibold">{formatCurrency(order.subtotal, order.currency)}</td>
-        <td className="px-4 py-3"><OrderStatusBadge status={order.status} /></td>
-        <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDateTime(order.created_at)}</td>
-        <td className="px-4 py-3 text-gray-400 text-xs">—</td>
-      </tr>
-    );
-  }
+  const name = order.customer_name || order.customer_wa_id || "?";
+  const initial = name[0].toUpperCase();
+  const avatarColor = AVATAR_COLORS[idx % AVATAR_COLORS.length];
+
+  const hasActions = canDispatch || canDeliver || canRefund || canCancel;
+
+  const d = new Date(order.created_at);
+  const dateLabel = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  const timeLabel = d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
 
   return (
-    <tr className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-      <td className="px-4 py-3 font-medium text-gray-900">{order.customer_name || order.customer_wa_id}</td>
-      <td className="px-4 py-3 text-gray-600 max-w-32 truncate">{order.items?.[0]?.name ?? "—"}</td>
-      <td className="px-4 py-3 text-right font-semibold">{formatCurrency(order.subtotal, order.currency)}</td>
-      <td className="px-4 py-3"><OrderStatusBadge status={order.status} /></td>
-      <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{formatDateTime(order.created_at)}</td>
-      <td className="px-4 py-3 relative">
-        <div className="relative inline-block">
-          <button
-            onClick={() => setMenuOpen((o) => !o)}
-            disabled={loading}
-            className="flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 hover:bg-gray-100 disabled:opacity-50 transition-colors"
-          >
-            Actions <ChevronDown size={12} />
-          </button>
-          {menuOpen && (
-            <>
-              <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 top-full mt-1 w-40 bg-white rounded-xl border border-gray-200 shadow-lg py-1 z-20">
-                {canDispatch && (
-                  <ActionBtn onClick={() => { setMenuOpen(false); onDispatch(); }} label="Mark In Transit" />
-                )}
-                {canDeliver && (
-                  <ActionBtn onClick={() => { setMenuOpen(false); onDeliver(); }} label="Mark Delivered" />
-                )}
-                {canRefund && (
-                  <ActionBtn onClick={() => { setMenuOpen(false); onRefund(); }} label="Issue Refund" danger />
-                )}
-                {canCancel && (
-                  <ActionBtn onClick={() => { setMenuOpen(false); onCancel(); }} label="Cancel Order" danger />
-                )}
-              </div>
-            </>
-          )}
+    <tr className="hover:bg-gray-50/80 transition-colors">
+      <td className="px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold ${avatarColor}`}>
+            {initial}
+          </div>
+          <span className="font-medium text-gray-900 truncate max-w-28">{name}</span>
         </div>
+      </td>
+      <td className="px-4 py-3.5 text-gray-500 text-xs max-w-32 truncate">
+        {order.items?.[0]?.name ?? "—"}
+      </td>
+      <td className="px-4 py-3.5 text-right font-bold text-gray-900 tabular-nums">
+        {formatCurrency(order.subtotal, order.currency)}
+      </td>
+      <td className="px-4 py-3.5">
+        <OrderStatusBadge status={order.status} />
+      </td>
+      <td className="px-4 py-3.5 whitespace-nowrap">
+        <p className="text-xs font-medium text-gray-700">{dateLabel}</p>
+        <p className="text-[11px] text-gray-400">{timeLabel}</p>
+      </td>
+      <td className="px-4 py-3.5 relative">
+        {!hasActions ? (
+          <span className="text-gray-300 text-xs">—</span>
+        ) : (
+          <div className="relative inline-block">
+            <button
+              onClick={() => setMenuOpen((o) => !o)}
+              disabled={loading}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-xl border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300 disabled:opacity-50 transition-all"
+            >
+              Actions <ChevronDown size={11} />
+            </button>
+            {menuOpen && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
+                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white rounded-2xl border border-gray-100 shadow-xl py-1.5 z-20 animate-scale-in">
+                  {canDispatch && (
+                    <ActionBtn
+                      onClick={() => { setMenuOpen(false); onDispatch(); }}
+                      label="Mark In Transit"
+                      icon={<Truck size={13} />}
+                    />
+                  )}
+                  {canDeliver && (
+                    <ActionBtn
+                      onClick={() => { setMenuOpen(false); onDeliver(); }}
+                      label="Mark Delivered"
+                      icon={<CheckCircle2 size={13} />}
+                    />
+                  )}
+                  {canRefund && (
+                    <ActionBtn
+                      onClick={() => { setMenuOpen(false); onRefund(); }}
+                      label="Issue Refund"
+                      icon={<RotateCcw size={13} />}
+                      danger
+                    />
+                  )}
+                  {canCancel && (
+                    <ActionBtn
+                      onClick={() => { setMenuOpen(false); onCancel(); }}
+                      label="Cancel Order"
+                      icon={<XCircle size={13} />}
+                      danger
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </td>
     </tr>
   );
@@ -313,17 +444,22 @@ function OrderRow({
 function ActionBtn({
   onClick,
   label,
+  icon,
   danger,
 }: {
   onClick: () => void;
   label: string;
+  icon: React.ReactNode;
   danger?: boolean;
 }) {
   return (
     <button
       onClick={onClick}
-      className={`w-full text-left px-3 py-2 text-xs hover:bg-gray-50 transition-colors ${danger ? "text-red-600" : "text-gray-700"}`}
+      className={`w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium transition-colors hover:bg-gray-50 ${
+        danger ? "text-red-600" : "text-gray-700"
+      }`}
     >
+      <span className={danger ? "text-red-400" : "text-gray-400"}>{icon}</span>
       {label}
     </button>
   );
