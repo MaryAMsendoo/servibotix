@@ -15,7 +15,7 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     const inputId = id ?? label?.toLowerCase().replace(/\s+/g, "-");
 
     return (
-      <div className={cn("flex flex-col gap-1", wrapperClassName)}>
+      <div className={cn("flex flex-col gap-1.5", wrapperClassName)}>
         {label && (
           <label htmlFor={inputId} className="text-sm font-medium text-gray-700">
             {label}
@@ -32,10 +32,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              "w-full h-10 px-3 rounded-lg border text-sm transition-colors outline-none",
-              "bg-white border-gray-300 text-gray-900 placeholder-gray-400",
-              "focus:border-brand-600 focus:ring-1 focus:ring-brand-600",
-              error && "border-red-500 focus:border-red-500 focus:ring-red-500",
+              "w-full h-10 px-3 rounded-lg border text-sm transition-all duration-150 outline-none",
+              "bg-white border-gray-200 text-gray-900 placeholder-gray-400",
+              "hover:border-gray-300",
+              "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/10",
+              error && "border-red-400 hover:border-red-400 focus:border-red-500 focus:ring-red-500/10",
               !!icon && "pl-9",
               !!iconRight && "pr-9",
               className
@@ -48,8 +49,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
             </span>
           )}
         </div>
-        {error && <p className="text-xs text-red-600">{error}</p>}
-        {hint && !error && <p className="text-xs text-gray-500">{hint}</p>}
+        {error && <p className="text-xs text-red-600 flex items-center gap-1">{error}</p>}
+        {hint && !error && <p className="text-xs text-gray-400">{hint}</p>}
       </div>
     );
   }

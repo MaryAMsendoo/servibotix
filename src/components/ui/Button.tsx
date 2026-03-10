@@ -15,21 +15,21 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<Variant, string> = {
   primary:
-    "bg-brand-800 text-white hover:bg-brand-700 focus-visible:ring-brand-400 disabled:opacity-60",
+    "bg-brand-800 text-white hover:bg-brand-700 active:bg-brand-900 active:scale-[0.98] focus-visible:ring-brand-400 disabled:opacity-50 shadow-sm shadow-brand-900/20",
   secondary:
-    "bg-brand-100 text-brand-800 hover:bg-brand-200 focus-visible:ring-brand-400 disabled:opacity-60",
+    "bg-brand-50 text-brand-800 hover:bg-brand-100 active:bg-brand-200 active:scale-[0.98] focus-visible:ring-brand-400 disabled:opacity-50 border border-brand-200/60",
   ghost:
-    "bg-transparent text-gray-700 hover:bg-gray-100 focus-visible:ring-gray-300 disabled:opacity-60",
+    "bg-transparent text-gray-600 hover:bg-gray-100 hover:text-gray-800 active:bg-gray-200 active:scale-[0.98] focus-visible:ring-gray-300 disabled:opacity-50",
   danger:
-    "bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-400 disabled:opacity-60",
+    "bg-red-600 text-white hover:bg-red-700 active:bg-red-800 active:scale-[0.98] focus-visible:ring-red-400 disabled:opacity-50 shadow-sm shadow-red-900/20",
   outline:
-    "bg-white border border-gray-300 text-gray-700 hover:bg-gray-50 focus-visible:ring-gray-300 disabled:opacity-60",
+    "bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300 active:bg-gray-100 active:scale-[0.98] focus-visible:ring-gray-300 disabled:opacity-50 shadow-sm",
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
-  sm: "h-8 px-3 text-xs gap-1.5",
-  md: "h-9 px-4 text-sm gap-2",
-  lg: "h-11 px-5 text-base gap-2",
+  sm: "h-8 px-3 text-xs gap-1.5 rounded-lg",
+  md: "h-9 px-4 text-sm gap-2 rounded-lg",
+  lg: "h-11 px-5 text-sm gap-2 rounded-xl",
 };
 
 export function Button({
@@ -46,9 +46,9 @@ export function Button({
   return (
     <button
       className={cn(
-        "inline-flex items-center justify-center font-medium rounded-lg transition-colors",
+        "inline-flex items-center justify-center font-medium transition-all duration-150",
         "focus-visible:outline-none focus-visible:ring-2",
-        "disabled:cursor-not-allowed",
+        "disabled:cursor-not-allowed disabled:pointer-events-none",
         VARIANT_CLASSES[variant],
         SIZE_CLASSES[size],
         className

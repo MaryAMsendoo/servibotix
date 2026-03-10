@@ -8,11 +8,13 @@ import {
   listWhatsAppAccounts,
   disconnectWhatsAppAccount,
   getWhatsAppOAuthUrl,
+  toggleBot,
 } from "../../../lib/api/whatsapp";
 import { useNotification } from "../../../contexts/NotificationContext";
 import { Button } from "../../../components/ui/Button";
 import { Card } from "../../../components/ui/Card";
 import { Badge } from "../../../components/ui/Badge";
+import { Toggle } from "../../../components/ui/Toggle";
 import { Modal, ModalBody, ModalFooter } from "../../../components/ui/Modal";
 import { EmptyState } from "../../../components/ui/EmptyState";
 import { PageSpinner } from "../../../components/ui/Spinner";
@@ -27,6 +29,7 @@ export default function WhatsAppPage() {
   const [connecting, setConnecting] = useState(false);
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [togglingBot, setTogglingBot] = useState(false);
 
   const fetchAccount = useCallback(async () => {
     setLoading(true);
@@ -52,6 +55,21 @@ export default function WhatsAppPage() {
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Failed to get connect URL");
       setConnecting(false);
+    }
+  }
+
+  async function handleToggleBot() {
+    if (!account) return;
+    const newState = !account.bot_enabled;
+    setTogglingBot(true);
+    try {
+      const updated = await toggleBot(account._id, newState);
+      setAccount((prev) => prev ? { ...prev, bot_enabled: updated.bot_enabled } : prev);
+      success(`Bot ${newState ? "enabled" : "disabled"}`);
+    } catch (err: unknown) {
+      toastError(err instanceof Error ? err.message : "Failed to toggle bot");
+    } finally {
+      setTogglingBot(false);
     }
   }
 
@@ -91,8 +109,9 @@ export default function WhatsAppPage() {
           }
         />
       ) : (
-        <Card padding="md" className="flex flex-col gap-4">
-          <div className="flex items-start justify-between">
+        <Card padding="none" className="overflow-hidden">
+          {/* Account header */}
+          <div className="flex items-start justify-between p-5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
                 <MessageCircle size={20} className="text-green-700" />
@@ -100,6 +119,7 @@ export default function WhatsAppPage() {
               <div>
                 <p className="font-semibold text-gray-900">{account.business_name || "WhatsApp Business"}</p>
                 <p className="text-sm text-gray-500">{account.display_phone_number}</p>
+                <p className="text-xs text-gray-400 mt-0.5">Connected {formatDate(account.created_at)}</p>
               </div>
             </div>
             <Badge variant={account.is_active ? "success" : "default"} dot>
@@ -107,16 +127,31 @@ export default function WhatsAppPage() {
             </Badge>
           </div>
 
-          <div className="flex items-center gap-1.5 text-sm">
-            <Bot size={15} className={account.bot_enabled ? "text-brand-700" : "text-gray-400"} />
-            <span className={account.bot_enabled ? "text-brand-700" : "text-gray-400"}>
-              Bot {account.bot_enabled ? "enabled" : "disabled"}
-            </span>
+          {/* Bot toggle */}
+          <div className="flex items-center justify-between px-5 py-4 border-t border-gray-100 bg-gray-50/50">
+            <div className="flex items-center gap-3">
+              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${account.bot_enabled ? "bg-brand-100" : "bg-gray-100"}`}>
+                <Bot size={16} className={account.bot_enabled ? "text-brand-700" : "text-gray-400"} />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-gray-900">AI Sales Bot</p>
+                <p className="text-xs text-gray-400">Auto-reply to customer messages</p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3">
+              <Badge variant={account.bot_enabled ? "success" : "default"}>
+                {account.bot_enabled ? "Active" : "Off"}
+              </Badge>
+              <Toggle
+                checked={account.bot_enabled ?? false}
+                onChange={handleToggleBot}
+                disabled={togglingBot}
+              />
+            </div>
           </div>
 
-          <p className="text-xs text-gray-400">Connected {formatDate(account.created_at)}</p>
-
-          <div className="flex gap-2 pt-2 border-t border-gray-100">
+          {/* Actions */}
+          <div className="flex gap-2 px-5 py-4 border-t border-gray-100">
             <Button
               variant="secondary"
               size="sm"
@@ -126,19 +161,10 @@ export default function WhatsAppPage() {
             >
               View chats
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Bot size={14} />}
-              onClick={() => router.push("/bot")}
-              className="flex-1"
-            >
-              Bot settings
-            </Button>
             <button
               onClick={() => setConfirmDisconnect(true)}
               className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-              title="Disconnect"
+              title="Disconnect account"
             >
               <Trash2 size={15} />
             </button>

@@ -4,6 +4,7 @@ interface CardProps {
   children: React.ReactNode;
   className?: string;
   padding?: "none" | "sm" | "md" | "lg";
+  hoverable?: boolean;
 }
 
 const PAD = {
@@ -13,11 +14,12 @@ const PAD = {
   lg: "p-6",
 };
 
-export function Card({ children, className, padding = "md" }: CardProps) {
+export function Card({ children, className, padding = "md", hoverable = false }: CardProps) {
   return (
     <div
       className={cn(
-        "bg-white rounded-xl border border-gray-200 shadow-sm",
+        "bg-white rounded-xl border border-gray-100 shadow-sm shadow-gray-100/80",
+        hoverable && "hover:shadow-md hover:shadow-gray-200/60 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer",
         PAD[padding],
         className
       )}
@@ -36,5 +38,5 @@ export function CardHeader({ children, className }: { children: React.ReactNode;
 }
 
 export function CardTitle({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <h3 className={cn("text-base font-semibold text-gray-900", className)}>{children}</h3>;
+  return <h3 className={cn("text-sm font-semibold text-gray-900", className)}>{children}</h3>;
 }

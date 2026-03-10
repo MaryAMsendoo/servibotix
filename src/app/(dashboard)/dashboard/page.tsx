@@ -8,7 +8,8 @@ import {
   Users,
   Clock,
   ArrowUpRight,
-  ArrowDownRight,
+  Wallet,
+  BarChart3,
 } from "lucide-react";
 import Link from "next/link";
 import { Order } from "../../../lib/types";
@@ -16,10 +17,10 @@ import { getOrders } from "../../../lib/api/orders";
 import { getProducts } from "../../../lib/api/products";
 import { useAuth } from "../../../contexts/AuthContext";
 import { Card, CardHeader, CardTitle } from "../../../components/ui/Card";
-import { Badge } from "../../../components/ui/Badge";
 import { OrderStatusBadge } from "../../../components/orders/OrderStatusBadge";
 import { PageSpinner } from "../../../components/ui/Spinner";
 import { formatCurrency, formatDateTime } from "../../../lib/utils";
+import { cn } from "../../../lib/utils";
 
 interface Stats {
   totalOrders: number;
@@ -106,87 +107,146 @@ export default function DashboardPage() {
     return "Good evening";
   };
 
+  const today = new Date().toLocaleDateString("en-US", {
+    weekday: "long", month: "long", day: "numeric",
+  });
+
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6 animate-fade-up">
       {/* Welcome */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">
-          {greeting()}, {user?.display_name ?? user?.business_name ?? "there"} 👋
-        </h1>
-        <p className="text-sm text-gray-500 mt-0.5">Here&apos;s what&apos;s happening with your business today.</p>
+      <div className="flex items-end justify-between">
+        <div>
+          <p className="text-xs font-medium text-gray-400 mb-1 uppercase tracking-wider">{today}</p>
+          <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+            {greeting()}, {user?.display_name ?? user?.business_name ?? "there"} 👋
+          </h1>
+          <p className="text-sm text-gray-500 mt-1">Here&apos;s what&apos;s happening with your business today.</p>
+        </div>
+        <Link
+          href="/orders"
+          className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-800 transition-colors"
+        >
+          View all orders <ArrowUpRight size={15} />
+        </Link>
       </div>
 
-      {/* KPI cards */}
+      {/* Primary KPI cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label="Today's Revenue"
           value={formatCurrency(stats?.revenueToday ?? 0)}
-          icon={<TrendingUp size={20} />}
+          icon={<Wallet size={18} />}
           color="brand"
+          delay={0}
         />
         <StatCard
           label="This Week"
           value={formatCurrency(stats?.revenueWeek ?? 0)}
-          icon={<ArrowUpRight size={20} />}
+          icon={<TrendingUp size={18} />}
           color="success"
+          delay={50}
         />
         <StatCard
           label="Total Orders"
           value={String(stats?.totalOrders ?? 0)}
-          icon={<ShoppingCart size={20} />}
+          icon={<ShoppingCart size={18} />}
           color="info"
           sub={`${stats?.pendingOrders ?? 0} pending`}
+          delay={100}
         />
         <StatCard
           label="Customers"
           value={String(stats?.activeCustomers ?? 0)}
-          icon={<Users size={20} />}
+          icon={<Users size={18} />}
           color="warning"
+          delay={150}
         />
       </div>
 
-      {/* Second row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <StatCard label="Total Revenue" value={formatCurrency(stats?.totalRevenue ?? 0)} icon={<TrendingUp size={20} />} color="brand" />
-        <StatCard label="Products" value={String(stats?.totalProducts ?? 0)} icon={<Package size={20} />} color="default" />
-        <StatCard label="Pending Orders" value={String(stats?.pendingOrders ?? 0)} icon={<Clock size={20} />} color="warning"
-          sub={stats?.pendingOrders ? "Need your attention" : "All clear!"}
+      {/* Secondary row */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <StatCard
+          label="Total Revenue"
+          value={formatCurrency(stats?.totalRevenue ?? 0)}
+          icon={<BarChart3 size={18} />}
+          color="brand"
+          delay={0}
+        />
+        <StatCard
+          label="Products"
+          value={String(stats?.totalProducts ?? 0)}
+          icon={<Package size={18} />}
+          color="default"
+          delay={50}
+        />
+        <StatCard
+          label="Pending Orders"
+          value={String(stats?.pendingOrders ?? 0)}
+          icon={<Clock size={18} />}
+          color="warning"
+          sub={stats?.pendingOrders ? "Need attention" : "All clear!"}
+          delay={100}
         />
       </div>
 
       {/* Recent orders */}
-      <Card padding="none">
-        <CardHeader className="px-5 pt-5 pb-0">
-          <CardTitle>Recent Orders</CardTitle>
-          <Link href="/orders" className="text-sm text-brand-700 font-medium hover:underline flex items-center gap-1">
-            View all <ArrowUpRight size={14} />
+      <Card padding="none" className="overflow-hidden">
+        <CardHeader className="px-6 pt-5 pb-4 border-b border-gray-50">
+          <div>
+            <CardTitle className="text-sm font-semibold text-gray-900">Recent Orders</CardTitle>
+            <p className="text-xs text-gray-400 mt-0.5">Latest 10 orders across your store</p>
+          </div>
+          <Link
+            href="/orders"
+            className="flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-800 transition-colors bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg"
+          >
+            View all <ArrowUpRight size={13} />
           </Link>
         </CardHeader>
 
         {orders.length === 0 ? (
-          <div className="px-5 py-12 text-center text-gray-400 text-sm">No orders yet</div>
+          <div className="px-6 py-16 text-center">
+            <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-3">
+              <ShoppingCart size={20} className="text-gray-400" />
+            </div>
+            <p className="text-sm font-medium text-gray-500">No orders yet</p>
+            <p className="text-xs text-gray-400 mt-1">Orders from your WhatsApp bot will appear here.</p>
+          </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-gray-100 mt-4">
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">Customer</th>
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">Product</th>
-                  <th className="text-right px-5 py-3 font-medium text-gray-500">Amount</th>
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">Status</th>
-                  <th className="text-left px-5 py-3 font-medium text-gray-500">Date</th>
+                <tr className="bg-gray-50/60">
+                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Customer</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Product</th>
+                  <th className="text-right px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Amount</th>
+                  <th className="text-left px-4 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Status</th>
+                  <th className="text-left px-6 py-3 text-xs font-semibold text-gray-500 uppercase tracking-wider">Date</th>
                 </tr>
               </thead>
-              <tbody>
-                {orders.map((order) => (
-                  <tr key={order._id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-                    <td className="px-5 py-3 font-medium text-gray-900">{order.customer_name || order.customer_wa_id}</td>
-                    <td className="px-5 py-3 text-gray-600 max-w-32 truncate">{order.items?.[0]?.name ?? "—"}</td>
-                    <td className="px-5 py-3 text-right font-semibold">{formatCurrency(order.subtotal, order.currency)}</td>
-                    <td className="px-5 py-3"><OrderStatusBadge status={order.status} /></td>
-                    <td className="px-5 py-3 text-gray-400 text-xs">{formatDateTime(order.created_at)}</td>
-                  </tr>
-                ))}
+              <tbody className="divide-y divide-gray-50">
+                {orders.map((order) => {
+                  const name = order.customer_name || order.customer_wa_id || "?";
+                  const initial = name[0].toUpperCase();
+                  return (
+                    <tr key={order._id} className="hover:bg-gray-50/60 transition-colors group">
+                      <td className="px-6 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-full bg-brand-100 flex items-center justify-center flex-shrink-0">
+                            <span className="text-xs font-semibold text-brand-700">{initial}</span>
+                          </div>
+                          <span className="font-medium text-gray-900 text-sm">{name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 text-gray-500 max-w-36 truncate">{order.items?.[0]?.name ?? "—"}</td>
+                      <td className="px-4 py-3.5 text-right font-semibold text-gray-900 tabular-nums">
+                        {formatCurrency(order.subtotal, order.currency)}
+                      </td>
+                      <td className="px-4 py-3.5"><OrderStatusBadge status={order.status} /></td>
+                      <td className="px-6 py-3.5 text-gray-400 text-xs whitespace-nowrap">{formatDateTime(order.created_at)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -196,13 +256,13 @@ export default function DashboardPage() {
   );
 }
 
-const COLOR_MAP: Record<string, { bg: string; icon: string }> = {
-  brand: { bg: "bg-brand-100", icon: "text-brand-700" },
-  success: { bg: "bg-green-100", icon: "text-green-700" },
-  info: { bg: "bg-blue-100", icon: "text-blue-700" },
-  warning: { bg: "bg-amber-100", icon: "text-amber-700" },
-  danger: { bg: "bg-red-100", icon: "text-red-700" },
-  default: { bg: "bg-gray-100", icon: "text-gray-600" },
+const COLOR_MAP: Record<string, { bg: string; icon: string; ring: string }> = {
+  brand:   { bg: "bg-brand-100",  icon: "text-brand-700",  ring: "ring-brand-200/60" },
+  success: { bg: "bg-green-100",  icon: "text-green-700",  ring: "ring-green-200/60" },
+  info:    { bg: "bg-blue-100",   icon: "text-blue-700",   ring: "ring-blue-200/60" },
+  warning: { bg: "bg-amber-100",  icon: "text-amber-700",  ring: "ring-amber-200/60" },
+  danger:  { bg: "bg-red-100",    icon: "text-red-700",    ring: "ring-red-200/60" },
+  default: { bg: "bg-gray-100",   icon: "text-gray-600",   ring: "ring-gray-200/60" },
 };
 
 function StatCard({
@@ -211,24 +271,44 @@ function StatCard({
   icon,
   color = "brand",
   sub,
+  delay = 0,
 }: {
   label: string;
   value: string;
   icon: React.ReactNode;
   color?: string;
   sub?: string;
+  delay?: number;
 }) {
   const c = COLOR_MAP[color] ?? COLOR_MAP.brand;
+  const isPendingWarning = sub && (sub.includes("pending") || sub.includes("attention"));
   return (
-    <Card padding="md" className="flex flex-col gap-3">
-      <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${c.bg}`}>
-        <span className={c.icon}>{icon}</span>
-      </div>
-      <div>
-        <p className="text-2xl font-bold text-gray-900">{value}</p>
-        <p className="text-sm text-gray-500 mt-0.5">{label}</p>
-        {sub && <p className="text-xs text-gray-400 mt-0.5">{sub}</p>}
-      </div>
-    </Card>
+    <div
+      className="animate-fade-up"
+      style={{ animationDelay: `${delay}ms` }}
+    >
+      <Card padding="md" className="flex flex-col gap-4 h-full">
+        <div className="flex items-start justify-between">
+          <div className={cn(
+            "w-9 h-9 rounded-xl flex items-center justify-center ring-1",
+            c.bg, c.ring
+          )}>
+            <span className={c.icon}>{icon}</span>
+          </div>
+        </div>
+        <div>
+          <p className="text-2xl font-bold text-gray-900 tabular-nums tracking-tight leading-none">{value}</p>
+          <p className="text-sm text-gray-500 mt-1.5 font-medium">{label}</p>
+          {sub && (
+            <p className={cn(
+              "text-xs mt-1 font-medium",
+              isPendingWarning ? "text-amber-600" : "text-gray-400"
+            )}>
+              {sub}
+            </p>
+          )}
+        </div>
+      </Card>
+    </div>
   );
 }
