@@ -59,7 +59,7 @@ export default function DashboardPage() {
         getProducts({ limit: 100 }),
       ]);
 
-      const allOrders = ordersRes.data ?? [];
+      const allOrders = ordersRes.orders ?? [];
       const allProducts = Array.isArray(productsRes)
         ? productsRes
         : (productsRes as { products?: unknown[] }).products ?? [];
@@ -70,17 +70,17 @@ export default function DashboardPage() {
         ["pending_payment", "paid", "in_transit"].includes(o.status)
       ).length;
 
-      const totalRevenue = delivered.reduce((s, o) => s + o.amount, 0);
+      const totalRevenue = delivered.reduce((s, o) => s + o.subtotal, 0);
       const revenueToday = delivered
         .filter((o) => isToday(o.created_at))
-        .reduce((s, o) => s + o.amount, 0);
+        .reduce((s, o) => s + o.subtotal, 0);
       const revenueWeek = delivered
         .filter((o) => isThisWeek(o.created_at))
-        .reduce((s, o) => s + o.amount, 0);
+        .reduce((s, o) => s + o.subtotal, 0);
 
       setOrders(allOrders.slice(0, 10));
       setStats({
-        totalOrders: ordersRes.pagination?.total ?? allOrders.length,
+        totalOrders: ordersRes.total ?? allOrders.length,
         totalRevenue,
         totalProducts: allProducts.length,
         activeCustomers: customers,
@@ -181,8 +181,8 @@ export default function DashboardPage() {
                 {orders.map((order) => (
                   <tr key={order._id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
                     <td className="px-5 py-3 font-medium text-gray-900">{order.customer_name || order.customer_wa_id}</td>
-                    <td className="px-5 py-3 text-gray-600 max-w-32 truncate">{order.product_name}</td>
-                    <td className="px-5 py-3 text-right font-semibold">{formatCurrency(order.amount, order.currency)}</td>
+                    <td className="px-5 py-3 text-gray-600 max-w-32 truncate">{order.items?.[0]?.name ?? "—"}</td>
+                    <td className="px-5 py-3 text-right font-semibold">{formatCurrency(order.subtotal, order.currency)}</td>
                     <td className="px-5 py-3"><OrderStatusBadge status={order.status} /></td>
                     <td className="px-5 py-3 text-gray-400 text-xs">{formatDateTime(order.created_at)}</td>
                   </tr>

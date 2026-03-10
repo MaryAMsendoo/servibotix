@@ -42,7 +42,7 @@ function buildCustomers(orders: Order[]): Customer[] {
     }
     const c = map[o.customer_wa_id];
     c.orderCount += 1;
-    if (o.status === "delivered") c.totalSpent += o.amount;
+    if (o.status === "delivered") c.totalSpent += o.subtotal;
     if (o.created_at > c.lastOrder) c.lastOrder = o.created_at;
     c.orders.push(o);
     if (!c.name && o.customer_name) c.name = o.customer_name;
@@ -61,7 +61,7 @@ export default function CustomersPage() {
     setLoading(true);
     try {
       const res = await getOrders({ limit: 200 });
-      setCustomers(buildCustomers(res.data ?? []));
+      setCustomers(buildCustomers(res.orders ?? []));
     } catch {
       toastError("Failed to load customer data");
     } finally {
@@ -211,8 +211,8 @@ export default function CustomersPage() {
               <div className="space-y-2 max-h-48 overflow-y-auto">
                 {selected.orders.map((o) => (
                   <div key={o._id} className="flex items-center justify-between py-2 px-3 bg-gray-50 rounded-lg text-sm">
-                    <span className="text-gray-700 truncate max-w-36">{o.product_name}</span>
-                    <span className="font-semibold text-gray-900">{formatCurrency(o.amount, o.currency)}</span>
+                    <span className="text-gray-700 truncate max-w-36">{o.items?.[0]?.name ?? "—"}</span>
+                    <span className="font-semibold text-gray-900">{formatCurrency(o.subtotal, o.currency)}</span>
                     <span className="text-xs text-gray-400">{formatDate(o.created_at)}</span>
                   </div>
                 ))}

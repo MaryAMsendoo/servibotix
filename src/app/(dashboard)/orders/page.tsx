@@ -57,8 +57,8 @@ export default function OrdersPage() {
         page,
         limit: LIMIT,
       });
-      setOrders(res.data ?? []);
-      setTotal(res.pagination?.total ?? 0);
+      setOrders(res.orders ?? []);
+      setTotal(res.total ?? 0);
     } catch {
       toastError("Failed to load orders");
     } finally {
@@ -260,8 +260,8 @@ function OrderRow({
     return (
       <tr className="border-b border-gray-50 last:border-0">
         <td className="px-4 py-3 font-medium text-gray-900">{order.customer_name || order.customer_wa_id}</td>
-        <td className="px-4 py-3 text-gray-600">{order.product_name}</td>
-        <td className="px-4 py-3 text-right font-semibold">{formatCurrency(order.amount, order.currency)}</td>
+        <td className="px-4 py-3 text-gray-600">{order.items?.[0]?.name ?? "—"}</td>
+        <td className="px-4 py-3 text-right font-semibold">{formatCurrency(order.subtotal, order.currency)}</td>
         <td className="px-4 py-3"><OrderStatusBadge status={order.status} /></td>
         <td className="px-4 py-3 text-gray-500 whitespace-nowrap">{formatDateTime(order.created_at)}</td>
         <td className="px-4 py-3 text-gray-400 text-xs">—</td>
@@ -272,8 +272,8 @@ function OrderRow({
   return (
     <tr className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
       <td className="px-4 py-3 font-medium text-gray-900">{order.customer_name || order.customer_wa_id}</td>
-      <td className="px-4 py-3 text-gray-600 max-w-32 truncate">{order.product_name}</td>
-      <td className="px-4 py-3 text-right font-semibold">{formatCurrency(order.amount, order.currency)}</td>
+      <td className="px-4 py-3 text-gray-600 max-w-32 truncate">{order.items?.[0]?.name ?? "—"}</td>
+      <td className="px-4 py-3 text-right font-semibold">{formatCurrency(order.subtotal, order.currency)}</td>
       <td className="px-4 py-3"><OrderStatusBadge status={order.status} /></td>
       <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">{formatDateTime(order.created_at)}</td>
       <td className="px-4 py-3 relative">

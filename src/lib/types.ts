@@ -149,9 +149,10 @@ export interface Order {
   whatsapp_account: string;
   customer_wa_id: string;
   customer_name?: string;
-  product: string | Product;
-  product_name: string;
-  amount: number;
+  customer_phone?: string;
+  customer_address?: string;
+  items: OrderItem[];
+  subtotal: number;
   currency: string;
   status: OrderStatus;
   payment_reference?: string;
@@ -161,13 +162,10 @@ export interface Order {
 }
 
 export interface OrdersResponse {
-  data: Order[];
-  pagination: {
-    total: number;
-    page: number;
-    limit: number;
-    hasMore: boolean;
-  };
+  orders: Order[];
+  total: number;
+  page: number;
+  limit: number;
 }
 
 // ─── WhatsApp ─────────────────────────────────────────────────────────────────

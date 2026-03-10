@@ -47,7 +47,7 @@ function buildRevenueByDay(orders: Order[]): DayRevenue[] {
     const dayOrders = byDate[key] ?? [];
     last30.push({
       date: d.toLocaleDateString("en-NG", { month: "short", day: "numeric" }),
-      revenue: dayOrders.reduce((s, o) => s + o.amount, 0),
+      revenue: dayOrders.reduce((s, o) => s + o.subtotal, 0),
       orders: dayOrders.length,
     });
   }
@@ -66,9 +66,9 @@ function buildTopProducts(orders: Order[]): ProductStat[] {
   const delivered = orders.filter((o) => o.status === "delivered");
   const map: Record<string, { revenue: number; count: number }> = {};
   for (const o of delivered) {
-    const name = o.product_name ?? "Unknown";
+    const name = o.items?.[0]?.name ?? "Unknown";
     if (!map[name]) map[name] = { revenue: 0, count: 0 };
-    map[name].revenue += o.amount;
+    map[name].revenue += o.subtotal;
     map[name].count += 1;
   }
   return Object.entries(map)
@@ -86,7 +86,7 @@ export default function AnalyticsPage() {
     try {
       // Fetch enough for meaningful analytics — last 100 orders
       const res = await getOrders({ limit: 100 });
-      setOrders(res.data ?? []);
+      setOrders(res.orders ?? []);
     } catch {
       // silent
     } finally {
@@ -104,7 +104,7 @@ export default function AnalyticsPage() {
 
   const totalRevenue = orders
     .filter((o) => o.status === "delivered")
-    .reduce((s, o) => s + o.amount, 0);
+    .reduce((s, o) => s + o.subtotal, 0);
 
   const returnCustomers = (() => {
     const counts: Record<string, number> = {};

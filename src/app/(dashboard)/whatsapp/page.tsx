@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { MessageCircle, Plus, Trash2, MessageSquare, Wifi, WifiOff, Bot } from "lucide-react";
+import { MessageCircle, Trash2, MessageSquare, Bot } from "lucide-react";
 import { WhatsAppAccount } from "../../../lib/types";
 import {
   listWhatsAppAccounts,
@@ -22,25 +22,26 @@ export default function WhatsAppPage() {
   const router = useRouter();
   const { success, error: toastError } = useNotification();
 
-  const [accounts, setAccounts] = useState<WhatsAppAccount[]>([]);
+  const [account, setAccount] = useState<WhatsAppAccount | null>(null);
   const [loading, setLoading] = useState(true);
   const [connecting, setConnecting] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<WhatsAppAccount | null>(null);
+  const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  const fetchAccounts = useCallback(async () => {
+  const fetchAccount = useCallback(async () => {
     setLoading(true);
     try {
       const res = await listWhatsAppAccounts();
-      setAccounts(Array.isArray(res) ? res : []);
+      const list = Array.isArray(res) ? res : [];
+      setAccount(list[0] ?? null);
     } catch {
-      toastError("Failed to load WhatsApp accounts");
+      toastError("Failed to load WhatsApp account");
     } finally {
       setLoading(false);
     }
   }, [toastError]);
 
-  useEffect(() => { fetchAccounts(); }, [fetchAccounts]);
+  useEffect(() => { fetchAccount(); }, [fetchAccount]);
 
   async function handleConnect() {
     setConnecting(true);
@@ -55,13 +56,13 @@ export default function WhatsAppPage() {
   }
 
   async function handleDisconnect() {
-    if (!deleteTarget) return;
+    if (!account) return;
     setDeleting(true);
     try {
-      await disconnectWhatsAppAccount(deleteTarget._id);
-      setAccounts((prev) => prev.filter((a) => a._id !== deleteTarget._id));
+      await disconnectWhatsAppAccount(account._id);
+      setAccount(null);
       success("Account disconnected");
-      setDeleteTarget(null);
+      setConfirmDisconnect(false);
     } catch (err: unknown) {
       toastError(err instanceof Error ? err.message : "Failed to disconnect");
     } finally {
@@ -70,126 +71,98 @@ export default function WhatsAppPage() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">WhatsApp Accounts</h1>
-          <p className="text-sm text-gray-500 mt-0.5">Connect your WhatsApp Business accounts</p>
-        </div>
-        <Button
-          variant="primary"
-          icon={<Plus size={16} />}
-          onClick={handleConnect}
-          loading={connecting}
-        >
-          Connect account
-        </Button>
+    <div className="max-w-2xl mx-auto">
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">WhatsApp</h1>
+        <p className="text-sm text-gray-500 mt-0.5">Manage your connected WhatsApp Business account</p>
       </div>
 
       {loading ? (
         <PageSpinner />
-      ) : accounts.length === 0 ? (
+      ) : account === null ? (
         <EmptyState
           icon={<MessageCircle size={32} />}
-          title="No WhatsApp accounts connected"
+          title="No WhatsApp account connected"
           description="Connect your WhatsApp Business account to start receiving and replying to messages."
           action={
-            <Button variant="primary" icon={<Plus size={16} />} onClick={handleConnect} loading={connecting}>
-              Connect your first account
+            <Button variant="primary" icon={<MessageCircle size={16} />} onClick={handleConnect} loading={connecting}>
+              Connect WhatsApp account
             </Button>
           }
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {accounts.map((account) => (
-            <AccountCard
-              key={account._id}
-              account={account}
-              onChats={() => router.push(`/whatsapp/${account._id}/chats`)}
-              onBot={() => router.push("/bot")}
-              onDisconnect={() => setDeleteTarget(account)}
-            />
-          ))}
-        </div>
+        <Card padding="md" className="flex flex-col gap-4">
+          <div className="flex items-start justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                <MessageCircle size={20} className="text-green-700" />
+              </div>
+              <div>
+                <p className="font-semibold text-gray-900">{account.business_name || "WhatsApp Business"}</p>
+                <p className="text-sm text-gray-500">{account.display_phone_number}</p>
+              </div>
+            </div>
+            <Badge variant={account.is_active ? "success" : "default"} dot>
+              {account.is_active ? "Active" : "Inactive"}
+            </Badge>
+          </div>
+
+          <div className="flex items-center gap-1.5 text-sm">
+            <Bot size={15} className={account.bot_enabled ? "text-brand-700" : "text-gray-400"} />
+            <span className={account.bot_enabled ? "text-brand-700" : "text-gray-400"}>
+              Bot {account.bot_enabled ? "enabled" : "disabled"}
+            </span>
+          </div>
+
+          <p className="text-xs text-gray-400">Connected {formatDate(account.created_at)}</p>
+
+          <div className="flex gap-2 pt-2 border-t border-gray-100">
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<MessageSquare size={14} />}
+              onClick={() => router.push(`/whatsapp/${account._id}/chats`)}
+              className="flex-1"
+            >
+              View chats
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              icon={<Bot size={14} />}
+              onClick={() => router.push("/bot")}
+              className="flex-1"
+            >
+              Bot settings
+            </Button>
+            <button
+              onClick={() => setConfirmDisconnect(true)}
+              className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+              title="Disconnect"
+            >
+              <Trash2 size={15} />
+            </button>
+          </div>
+        </Card>
       )}
 
       <Modal
-        open={!!deleteTarget}
-        onClose={() => setDeleteTarget(null)}
+        open={confirmDisconnect}
+        onClose={() => setConfirmDisconnect(false)}
         title="Disconnect account"
         size="sm"
       >
         <ModalBody>
           <p className="text-sm text-gray-600">
             Are you sure you want to disconnect{" "}
-            <strong>{deleteTarget?.display_phone_number}</strong>? This will stop all bot activity for this account.
+            <strong>{account?.display_phone_number}</strong>? This will stop all bot activity.
           </p>
         </ModalBody>
         <ModalFooter>
-          <Button variant="outline" onClick={() => setDeleteTarget(null)}>Cancel</Button>
+          <Button variant="outline" onClick={() => setConfirmDisconnect(false)}>Cancel</Button>
           <Button variant="danger" loading={deleting} onClick={handleDisconnect}>Disconnect</Button>
         </ModalFooter>
       </Modal>
     </div>
-  );
-}
-
-function AccountCard({
-  account,
-  onChats,
-  onBot,
-  onDisconnect,
-}: {
-  account: WhatsAppAccount;
-  onChats: () => void;
-  onBot: () => void;
-  onDisconnect: () => void;
-}) {
-  return (
-    <Card padding="md" className="flex flex-col gap-4">
-      <div className="flex items-start justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-green-100 rounded-xl flex items-center justify-center flex-shrink-0">
-            <MessageCircle size={20} className="text-green-700" />
-          </div>
-          <div>
-            <p className="font-semibold text-gray-900 text-sm">{account.business_name || "WhatsApp Business"}</p>
-            <p className="text-xs text-gray-500">{account.display_phone_number}</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {account.is_active ? (
-            <Badge variant="success" dot>Active</Badge>
-          ) : (
-            <Badge variant="default" dot>Inactive</Badge>
-          )}
-        </div>
-      </div>
-
-      <div className="flex items-center gap-2">
-        <div className={`flex items-center gap-1.5 text-xs ${account.bot_enabled ? "text-brand-700" : "text-gray-400"}`}>
-          {account.bot_enabled ? <Bot size={14} /> : <Bot size={14} />}
-          Bot {account.bot_enabled ? "ON" : "OFF"}
-        </div>
-      </div>
-
-      <p className="text-xs text-gray-400">Connected {formatDate(account.created_at)}</p>
-
-      <div className="flex gap-2 pt-1 border-t border-gray-100">
-        <Button variant="secondary" size="sm" icon={<MessageSquare size={14} />} onClick={onChats} className="flex-1">
-          Chats
-        </Button>
-        <Button variant="ghost" size="sm" icon={<Bot size={14} />} onClick={onBot} className="flex-1">
-          Bot
-        </Button>
-        <button
-          onClick={onDisconnect}
-          className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
-          title="Disconnect"
-        >
-          <Trash2 size={15} />
-        </button>
-      </div>
-    </Card>
   );
 }
