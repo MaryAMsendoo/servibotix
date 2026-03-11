@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="mb-8 flex flex-col items-center gap-2 animate-fade-up">
         <div className="relative mb-1">
           <Image
-            src="/logo1.png"
+            src="/logo.png"
             alt="ServiBotix logo"
             width={60}
             height={60}
