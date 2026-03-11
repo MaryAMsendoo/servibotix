@@ -15,11 +15,12 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="mb-8 flex flex-col items-center gap-2 animate-fade-up">
         <div className="relative mb-1">
           <Image
-            src="/logo.png"
+            src="/logo1.png"
             alt="ServiBotix logo"
-            width={56}
-            height={56}
-            className="w-20 h-auto object-cover shadow-brand-900/20"/>
+            width={60}
+            height={60}
+            className="w-28 h-auto object-cover shadow-brand-900/20"
+            />
         </div>
         <span className="text-sm text-brand-600 font-medium">WhatsApp Sales Automation</span>
       </div>

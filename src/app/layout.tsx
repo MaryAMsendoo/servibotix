@@ -17,6 +17,9 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "ServiBotix | WhatsApp Sales Bot",
   description: "Automate your WhatsApp sales with ServiBotix",
+  openGraph: {
+    images: "/icon-logo.png",
+  },
 };
 
 export default function RootLayout({
