@@ -30,8 +30,9 @@ export async function POST(req: NextRequest) {
   const json = await res.json().catch(() => ({}));
 
   if (!res.ok) {
+    const errBody = json as Record<string, string>;
     return NextResponse.json(
-      { message: (json as Record<string, string>).message || "Login failed" },
+      { message: errBody.message || "Login failed", code: errBody.code },
       { status: res.status }
     );
   }

@@ -19,6 +19,15 @@ export const resetPassword = (email: string, code: string, new_password: string)
 
 // ── Auth endpoints — go through dedicated Next.js routes that manage cookies ───
 
+export class LoginError extends Error {
+  code?: string;
+  constructor(message: string, code?: string) {
+    super(message);
+    this.code = code;
+    this.name = "LoginError";
+  }
+}
+
 /** Sign in. The Next.js route sets HttpOnly access + refresh token cookies. */
 export async function loginUser(email: string, password: string): Promise<void> {
   const res = await fetch("/api/auth/login", {
@@ -30,8 +39,8 @@ export async function loginUser(email: string, password: string): Promise<void> 
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error((err as Record<string, string>).message || "Login failed");
+    const err = await res.json().catch(() => ({})) as Record<string, string>;
+    throw new LoginError(err.message || "Login failed", err.code);
   }
 }
 
