@@ -9,6 +9,7 @@ import { useNotification } from "../../../contexts/NotificationContext";
 import { Button } from "../../../components/ui/Button";
 import { Input } from "../../../components/ui/Input";
 import { validateEmail, validateRequired } from "../../../lib/utils";
+import { resendOtp, LoginError } from "../../../lib/api/auth";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -38,6 +39,22 @@ export default function LoginPage() {
       await login(form.email, form.password);
       router.replace("/dashboard");
     } catch (err: unknown) {
+      const isUnverified =
+        err instanceof LoginError &&
+        (err.code === "EMAIL_NOT_VERIFIED" ||
+          err.message.toLowerCase().includes("not verified") ||
+          err.message.toLowerCase().includes("verify your email"));
+
+      if (isUnverified) {
+        try {
+          await resendOtp(form.email);
+        } catch {
+          // best-effort — proceed to verify page regardless
+        }
+        router.replace(`/verify?email=${encodeURIComponent(form.email)}`);
+        return;
+      }
+
       const msg = err instanceof Error ? err.message : "Login failed";
       toastError(msg);
     } finally {
