@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
       {/* Card */}
       <div
-        className="animate-fade-up w-full max-w-md bg-white/90 glass rounded-2xl shadow-xl shadow-gray-300/40 border border-gray-100 p-8"
+        className="animate-fade-up w-full max-w-md md:bg-white/90 bg-transparent glass md:rounded-2xl md:shadow-xl md:shadow-gray-300/40 md:border border-gray-100 p-8"
         style={{ animationDelay: "60ms" }}
       >
         {children}
