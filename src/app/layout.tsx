@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "ServiBotix — WhatsApp Sales Bot",
+  title: "ServiBotix | WhatsApp Sales Bot",
   description: "Automate your WhatsApp sales with ServiBotix",
 };
 
