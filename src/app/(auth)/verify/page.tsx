@@ -8,10 +8,20 @@ import { verifyEmail, resendOtp } from "../../../lib/api/auth";
 import { useNotification } from "../../../contexts/NotificationContext";
 import { Button } from "../../../components/ui/Button";
 
+function getAndClearPendingEmail(fallback: string): string {
+  if (typeof document === "undefined") return fallback;
+  const match = document.cookie.match(/(?:^|;\s*)pending_verify_email=([^;]*)/);
+  if (match) {
+    document.cookie = "pending_verify_email=; max-age=0; path=/";
+    return decodeURIComponent(match[1]);
+  }
+  return fallback;
+}
+
 function VerifyForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const email = params.get("email") ?? "";
+  const email = getAndClearPendingEmail(params.get("email") ?? "");
   const { success, error: toastError } = useNotification();
 
   const [code, setCode] = useState(["", "", "", "", "", ""]);

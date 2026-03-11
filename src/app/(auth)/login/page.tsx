@@ -51,7 +51,8 @@ export default function LoginPage() {
         } catch {
           // best-effort — proceed to verify page regardless
         }
-        router.replace(`/verify?email=${encodeURIComponent(form.email)}`);
+        document.cookie = `pending_verify_email=${encodeURIComponent(form.email)}; max-age=600; path=/; samesite=lax`;
+        router.replace("/verify");
         return;
       }
 
