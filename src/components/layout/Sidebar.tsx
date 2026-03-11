@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
@@ -82,8 +83,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         {/* Brand */}
         <div className="flex items-center justify-between px-5 h-16 border-b border-white/[0.07] flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-gradient-to-br from-brand-500 to-brand-700 rounded-lg flex items-center justify-center flex-shrink-0 shadow-sm">
-              <span className="text-white font-bold text-sm">S</span>
+            <div className="w-8 h-8 flex-shrink-0">
+              <Image
+                src="/icon-logo.png"
+                alt="ServiBotix icon"
+                width={32}
+                height={32}
+                className="object-contain"
+              />
             </div>
             <span className="font-bold text-white text-[15px] leading-none tracking-tight">ServiBotix</span>
           </div>

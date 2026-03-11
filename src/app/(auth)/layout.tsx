@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen relative flex flex-col items-center justify-center p-4 bg-gradient-to-br from-brand-50 via-white to-slate-50 overflow-hidden">
@@ -12,11 +14,14 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       {/* Brand header */}
       <div className="mb-8 flex flex-col items-center gap-2 animate-fade-up">
         <div className="relative mb-1">
-          <div className="w-14 h-14 bg-gradient-to-br from-brand-600 to-brand-900 rounded-2xl flex items-center justify-center shadow-lg shadow-brand-900/20">
-            <span className="text-white font-bold text-2xl">S</span>
-          </div>
+          <Image
+            src="/logo.png"
+            alt="ServiBotix logo"
+            width={56}
+            height={56}
+            className="w-20 h-auto object-cover shadow-brand-900/20"
+          />
         </div>
-        <span className="text-2xl font-bold text-gray-900 tracking-tight">ServiBotix</span>
         <span className="text-sm text-brand-600 font-medium">WhatsApp Sales Automation</span>
       </div>
 
