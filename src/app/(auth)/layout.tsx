@@ -19,8 +19,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             alt="ServiBotix logo"
             width={56}
             height={56}
-            className="w-20 h-auto object-cover shadow-brand-900/20"
-          />
+            className="w-20 h-auto object-cover shadow-brand-900/20"/>
         </div>
         <span className="text-sm text-brand-600 font-medium">WhatsApp Sales Automation</span>
       </div>
