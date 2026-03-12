@@ -49,7 +49,7 @@ export default function LoginPage() {
         try {
           await resendOtp(form.email);
         } catch {
-          // best-effort — proceed to verify page regardless
+          // best-effort, proceed to verify page regardless
         }
         document.cookie = `pending_verify_email=${encodeURIComponent(form.email)}; max-age=600; path=/; samesite=lax`;
         router.replace("/verify");
